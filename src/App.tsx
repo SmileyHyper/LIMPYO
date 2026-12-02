@@ -95,13 +95,13 @@ function Login({ onSuccess }: { onSuccess: () => void }) {
 const menuItems = ["Dashboard", "Activity Monitoring", "Single-Use Item Tracking", "Policy Compliance", "Environmental Impact", "GAD Analytics", "Reports", "Campus Performance", "GAD Import", "Settings"];
 const menuIcons: IconName[] = ["bars", "calendar", "recycle", "shield", "leaf", "female", "activity", "bars", "download", "settings"];
 
-function Sidebar({ open, onClose, onLogout }: { open: boolean; onClose: () => void; onLogout: () => void }) {
+function Sidebar({ open, onClose, onLogout, selected, onSelect }: { open: boolean; onClose: () => void; onLogout: () => void; selected: string; onSelect: (item: string) => void }) {
   return <>
     {open && <button className="sidebar-scrim" onClick={onClose} aria-label="Close menu" />}
     <aside className={`sidebar ${open ? "sidebar-open" : ""}`}>
       <div className="sidebar-brand"><Logo /><button className="mobile-close" onClick={onClose}>×</button></div>
       <nav aria-label="Main navigation">
-        {menuItems.map((item, i) => <button key={item} className={`sidebar-item ${i === 0 ? "active" : ""}`}><Icon name={menuIcons[i]} size={19}/><span>{item}</span>{i === 0 && <Icon name="chevron" size={15}/>}</button>)}
+        {menuItems.map((item, i) => <button key={item} onClick={() => { onSelect(item); onClose(); }} className={`sidebar-item ${selected === item ? "active" : ""}`}><Icon name={menuIcons[i]} size={19}/><span>{item}</span>{selected === item && <Icon name="chevron" size={15}/>}</button>)}
       </nav>
       <div className="sidebar-bottom">
         <div className="eco-art"><Icon name="leaf" size={42}/><Icon name="recycle" size={34}/><span>For a cleaner,<br/>greener SLSU</span></div>
@@ -150,24 +150,27 @@ function Donut() {
 
 function Dashboard({ onLogout }: { onLogout: () => void }) {
   const [sidebar, setSidebar] = useState(false);
+  const [selected, setSelected] = useState("Dashboard");
   const [loading, setLoading] = useState(false);
   const [empty, setEmpty] = useState(false);
-  const [toast, setToast] = useState(false);
+  const [toast, setToast] = useState("");
   const changeFilter = (value?: string) => {
     setLoading(true);
     setEmpty(false);
     window.setTimeout(() => { setLoading(false); setEmpty(value === "empty"); }, 800);
   };
-  const exportCsv = () => { setToast(true); window.setTimeout(() => setToast(false), 2200); };
+  const notify = (message: string) => { setToast(message); window.setTimeout(() => setToast(""), 2200); };
+  const exportCsv = () => notify("Report downloaded");
   return <div className="dashboard-shell">
-    <Sidebar open={sidebar} onClose={() => setSidebar(false)} onLogout={onLogout}/>
+    <Sidebar open={sidebar} onClose={() => setSidebar(false)} onLogout={onLogout} selected={selected} onSelect={setSelected}/>
     <div className="dashboard-main">
-      <div className="mobile-top"><button onClick={() => setSidebar(true)} aria-label="Open menu"><Icon name="menu"/></button><Logo compact/><span>Dashboard</span></div>
+      <div className="mobile-top"><button onClick={() => setSidebar(true)} aria-label="Open menu"><Icon name="menu"/></button><Logo compact/><span>{selected}</span><button className="mobile-logout" onClick={onLogout} aria-label="Log out"><Icon name="logout" size={19}/></button></div>
       <header className="hero-banner" style={{ "--campus": `url(${campusImage})` } as React.CSSProperties}>
         <div className="hero-content"><Logo/><div className="hero-divider"/><div><span>Development of</span><h1>LIMPYO SLSU</h1><p>Digital Monitoring and Impact Assessment System for Single-Use Food Service Items</p></div></div>
+        <button className="hero-logout" onClick={onLogout}><Icon name="logout" size={16}/> Log out</button>
         <RibbonBadge/><Icon name="leaf" size={30} className="hero-leaf"/><div className="hero-swoosh"/>
       </header>
-      <section className="toolbar">
+      {selected === "Dashboard" ? <><section className="toolbar">
         <div className="page-title"><span><Icon name="bars"/></span><div><small>OVERVIEW</small><h2>University-wide Dashboard</h2></div></div>
         <div className="filters">
           <label><span>Campus</span><select aria-label="Campus" onChange={(e) => changeFilter(e.target.value)}><option>All Campuses</option><option>Main Campus</option><option value="empty">No activity sample</option></select></label>
@@ -176,9 +179,164 @@ function Dashboard({ onLogout }: { onLogout: () => void }) {
         </div>
       </section>
       {loading ? <LoadingDashboard/> : empty ? <EmptyState onReset={() => changeFilter()}/> : <DashboardContent/>}
+      </> : <ModulePage name={selected} notify={notify}/>}
     </div>
-    {toast && <div className="toast" role="status"><span><Icon name="check" size={16}/></span> Report downloaded</div>}
+    {toast && <div className="toast" role="status"><span><Icon name="check" size={16}/></span> {toast}</div>}
   </div>;
+}
+
+const moduleInfo: Record<string, { icon: IconName; eyebrow: string; description: string; action: string }> = {
+  "Activity Monitoring": { icon: "calendar", eyebrow: "PROGRAM MONITORING", description: "Record and review university activities that support the reduction of single-use food service items.", action: "Add activity" },
+  "Single-Use Item Tracking": { icon: "recycle", eyebrow: "ITEM INVENTORY", description: "Track avoided disposable items by category, campus, and reporting period.", action: "Record items" },
+  "Policy Compliance": { icon: "shield", eyebrow: "POLICY OVERSIGHT", description: "Review compliance checks, findings, and corrective actions across SLSU campuses.", action: "New assessment" },
+  "Environmental Impact": { icon: "leaf", eyebrow: "IMPACT MEASUREMENT", description: "Measure waste prevention and compare environmental outcomes against the university baseline.", action: "Add impact record" },
+  "GAD Analytics": { icon: "female", eyebrow: "GENDER & DEVELOPMENT", description: "Explore equitable participation and environmental contribution using sex-disaggregated data.", action: "Generate analysis" },
+  "Reports": { icon: "activity", eyebrow: "REPORTING CENTER", description: "Prepare downloadable monitoring, compliance, environmental, and GAD reports.", action: "Create report" },
+  "Campus Performance": { icon: "bars", eyebrow: "CAMPUS COMPARISON", description: "Compare campus-level participation, item reduction, and policy compliance results.", action: "Export comparison" },
+  "GAD Import": { icon: "download", eyebrow: "DATA IMPORT", description: "Import validated participant records with the required sex-disaggregated fields.", action: "Choose CSV file" },
+  "Settings": { icon: "settings", eyebrow: "SYSTEM SETTINGS", description: "Configure reporting preferences, alerts, units, and dashboard defaults.", action: "Save changes" },
+};
+
+const activityRows = [
+  ["Plastic-Free Orientation Week", "Main Campus", "Nov 18, 2026", "1,240", "Completed"],
+  ["Reusable Tumbler Campaign", "Maasin City", "Nov 12, 2026", "680", "Completed"],
+  ["Green Canteen Assessment", "Bontoc", "Nov 08, 2026", "—", "In review"],
+  ["Zero-Waste Food Fair", "San Juan", "Oct 29, 2026", "930", "Completed"],
+  ["Eco-Ambassador Training", "Hinunangan", "Dec 04, 2026", "320", "Scheduled"],
+];
+
+function ModulePage({ name, notify }: { name: string; notify: (message: string) => void }) {
+  const info = moduleInfo[name];
+  const [search, setSearch] = useState("");
+  const [status, setStatus] = useState("All statuses");
+  const [added, setAdded] = useState(false);
+  const [fileName, setFileName] = useState("");
+  const [settings, setSettings] = useState({ alerts: true, summaries: true, compact: false });
+  const filteredActivities = activityRows.filter((row) =>
+    row.join(" ").toLowerCase().includes(search.toLowerCase()) &&
+    (status === "All statuses" || row[4] === status)
+  );
+  const runAction = () => {
+    if (name === "Activity Monitoring") setAdded(true);
+    else if (name === "Reports" || name === "Campus Performance") notify(name === "Reports" ? "Report prepared for download" : "Comparison exported");
+    else if (name === "Settings") notify("Settings saved");
+    else if (name !== "GAD Import") notify(`${info.action.replace(/^(Add|New|Record|Generate) /, "")} saved`);
+  };
+
+  return <section className="module-page">
+    <div className="module-heading">
+      <div className="page-title"><span><Icon name={info.icon}/></span><div><small>{info.eyebrow}</small><h2>{name}</h2><p>{info.description}</p></div></div>
+      {name !== "GAD Import" && <button className="module-action" onClick={runAction}>+ {info.action}</button>}
+    </div>
+    {name === "Activity Monitoring" && <ActivityModule search={search} setSearch={setSearch} status={status} setStatus={setStatus} rows={filteredActivities} added={added} notify={notify}/>}
+    {name === "Single-Use Item Tracking" && <TrackingModule notify={notify}/>}
+    {name === "Policy Compliance" && <ComplianceModule notify={notify}/>}
+    {name === "Environmental Impact" && <ImpactModule/>}
+    {name === "GAD Analytics" && <GadModule/>}
+    {name === "Reports" && <ReportsModule notify={notify}/>}
+    {name === "Campus Performance" && <CampusModule/>}
+    {name === "GAD Import" && <ImportModule fileName={fileName} setFileName={setFileName} notify={notify}/>}
+    {name === "Settings" && <SettingsModule settings={settings} setSettings={setSettings}/>}
+  </section>;
+}
+
+function ModuleStats({ items }: { items: Array<[IconName, string, string, string]> }) {
+  return <div className="module-stats">{items.map(([icon, label, value, tone]) =>
+    <Kpi key={label} icon={icon} label={label} value={value} tone={tone}/>)}</div>;
+}
+
+function ActivityModule({ search, setSearch, status, setStatus, rows, added, notify }: {
+  search: string; setSearch: (value: string) => void; status: string; setStatus: (value: string) => void;
+  rows: string[][]; added: boolean; notify: (message: string) => void;
+}) {
+  return <>
+    <ModuleStats items={[["calendar", "Total Activities", "150", "green"], ["check", "Completed", "132", "blue"], ["activity", "In Review", "12", "purple"], ["calendar", "Scheduled", "6", "lavender"]]}/>
+    <article className="card module-card">
+      <div className="table-tools"><div><h3>Recent monitoring activities</h3><span>Sample records from all campuses</span></div><div className="table-filters"><input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search activities or campus"/><select value={status} onChange={(e) => setStatus(e.target.value)}><option>All statuses</option><option>Completed</option><option>In review</option><option>Scheduled</option></select></div></div>
+      <div className="data-table-wrap"><table className="data-table"><thead><tr><th>Activity</th><th>Campus</th><th>Date</th><th>Participants</th><th>Status</th><th/></tr></thead><tbody>
+        {added && <tr><td><b>New monitoring activity</b></td><td>All Campuses</td><td>Draft</td><td>—</td><td><StatusBadge value="Draft"/></td><td><button onClick={() => notify("Draft activity opened")}>Edit</button></td></tr>}
+        {rows.map((row) => <tr key={row[0]}>{row.slice(0,4).map((cell, i) => <td key={cell}>{i === 0 ? <b>{cell}</b> : cell}</td>)}<td><StatusBadge value={row[4]}/></td><td><button onClick={() => notify(`${row[0]} opened`)}>View</button></td></tr>)}
+      </tbody></table>{rows.length === 0 && <div className="table-empty">No activities match these filters.</div>}</div>
+    </article>
+  </>;
+}
+
+function StatusBadge({ value }: { value: string }) {
+  return <span className={`status-badge ${value.toLowerCase().replace(" ", "-")}`}>{value}</span>;
+}
+
+function TrackingModule({ notify }: { notify: (message: string) => void }) {
+  const [period, setPeriod] = useState("This month");
+  return <>
+    <ModuleStats items={[["leaf", "Items Avoided", "85,000", "green"], ["recycle", "Top Category", "Containers", "blue"], ["activity", "Monthly Change", "+12.4%", "purple"], ["calendar", "Last Updated", "Today", "lavender"]]}/>
+    <div className="module-two-col">
+      <article className="card module-card"><div className="table-tools"><div><h3>Item records by category</h3><span>{period} · all campuses</span></div><select value={period} onChange={(e) => setPeriod(e.target.value)}><option>This month</option><option>This quarter</option><option>This year</option></select></div>
+        <div className="tracking-list">{itemRows.map(([label, count], i) => <button key={label} onClick={() => notify(`${label}: ${count} avoided`)}><span className="rank">{i + 1}</span><span>{label}<i style={{width: `${100 - i * 8}%`}}/></span><b>{count}</b><Icon name="chevron" size={15}/></button>)}</div>
+      </article>
+      <article className="card module-card quick-entry"><h3>Quick item entry</h3><p>Add a sample monitoring record to the selected reporting period.</p><label>Campus<select><option>Main Campus</option><option>Bontoc</option><option>San Juan</option></select></label><label>Item category<select>{itemRows.map(([label]) => <option key={label}>{label}</option>)}</select></label><label>Items avoided<input type="number" placeholder="Enter quantity"/></label><button className="primary-button" onClick={() => notify("Item record saved")}>Save item record</button></article>
+    </div>
+  </>;
+}
+
+function ComplianceModule({ notify }: { notify: (message: string) => void }) {
+  return <>
+    <ModuleStats items={[["shield", "Overall Compliance", "96%", "green"], ["check", "Checks Completed", "144", "blue"], ["activity", "Open Findings", "6", "purple"], ["calendar", "Due This Week", "3", "lavender"]]}/>
+    <article className="card module-card"><div className="table-tools"><div><h3>Campus policy checks</h3><span>Latest assessment status</span></div><button className="outline-button" onClick={() => notify("Compliance reminders sent")}>Send reminders</button></div>
+      <div className="compliance-grid">{campuses.map(([campus, value], i) => <button key={campus} onClick={() => notify(`${campus} assessment opened`)}><div className="campus-score"><span><Icon name="shield" size={18}/>{campus}</span><b>{value}%</b></div><div className="progress"><i style={{width: `${value}%`}}/></div><small>{i === 3 ? "2 findings require action" : "Assessment is up to date"}</small></button>)}</div>
+    </article>
+  </>;
+}
+
+function ImpactModule() {
+  const [metric, setMetric] = useState("Waste prevented");
+  const months = [34, 42, 48, 51, 57, 54, 62, 65, 69, 74, 80];
+  return <>
+    <ModuleStats items={[["recycle", "Waste Prevented", "620 kg", "green"], ["leaf", "Items Avoided", "85,000", "blue"], ["activity", "Baseline Reduction", "35%", "purple"], ["calendar", "Reporting Months", "11", "lavender"]]}/>
+    <article className="card module-card impact-chart-card"><div className="table-tools"><div><h3>Environmental impact trend</h3><span>January to November 2026</span></div><select value={metric} onChange={(e) => setMetric(e.target.value)}><option>Waste prevented</option><option>Items avoided</option><option>Baseline reduction</option></select></div>
+      <div className="impact-chart">{months.map((value, i) => <div key={i} title={`${["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov"][i]}: ${value} kg`}><b>{value}</b><span style={{height: `${value * 2.5}px`}}/><small>{["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov"][i]}</small></div>)}</div>
+    </article>
+  </>;
+}
+
+function GadModule() {
+  const [view, setView] = useState("Participation");
+  return <>
+    <div className="segmented" role="group" aria-label="GAD data view">{["Participation", "Environmental contribution", "Campus comparison"].map((item) => <button className={view === item ? "active" : ""} onClick={() => setView(item)} key={item}>{item}</button>)}</div>
+    <ModuleStats items={[["female", "Women Participants", "7,500 · 60%", "purple"], ["male", "Men Participants", "5,000 · 40%", "blue"], ["people", "Participation Gap", "20 pts", "lavender"], ["leaf", "Women-led Activities", "92", "green"]]}/>
+    <div className="module-two-col gad-detail">
+      <article className="card module-card"><h3>{view} overview</h3><div className="large-donut"><Donut/></div></article>
+      <article className="card module-card"><h3>Contribution by sex</h3><div className="contribution"><SexCard sex="Women" count="7,500" share="60%" items="51,000" waste="372 kg"/><SexCard sex="Men" count="5,000" share="40%" items="34,000" waste="248 kg"/></div><p className="footnote">Symbols and labels are always shown so information is not conveyed by color alone.</p></article>
+    </div>
+  </>;
+}
+
+const reportTypes = [
+  ["Monthly Monitoring Summary", "Activities, participants, and item reduction", "calendar"],
+  ["Policy Compliance Report", "Campus checks, findings, and actions", "shield"],
+  ["Environmental Impact Report", "Waste prevention and baseline reduction", "leaf"],
+  ["GAD Participation Report", "Sex-disaggregated participation and impact", "female"],
+] as const;
+
+function ReportsModule({ notify }: { notify: (message: string) => void }) {
+  return <div className="report-grid">{reportTypes.map(([title, description, icon]) => <article className="card report-card" key={title}><span><Icon name={icon} size={25}/></span><h3>{title}</h3><p>{description}</p><div><select aria-label={`Format for ${title}`}><option>CSV</option><option>PDF</option></select><button onClick={() => notify(`${title} downloaded`)}><Icon name="download" size={16}/> Download</button></div></article>)}</div>;
+}
+
+function CampusModule() {
+  const [sort, setSort] = useState("Compliance");
+  const sorted = [...campuses].sort((a,b) => sort === "Compliance" ? b[1] - a[1] : a[0].localeCompare(b[0]));
+  return <article className="card module-card"><div className="table-tools"><div><h3>Campus performance ranking</h3><span>Combined results for the selected reporting period</span></div><select value={sort} onChange={(e) => setSort(e.target.value)}><option>Compliance</option><option>Campus name</option></select></div>
+    <div className="campus-ranking">{sorted.map(([campus, value], i) => <div key={campus}><span className="rank">{i + 1}</span><div><b>{campus}</b><small>{(9200 - i * 760).toLocaleString()} items avoided · {140 - i * 11} kg waste prevented</small></div><div className="progress"><i style={{width: `${value}%`}}/></div><strong>{value}%</strong></div>)}</div>
+  </article>;
+}
+
+function ImportModule({ fileName, setFileName, notify }: { fileName: string; setFileName: (value: string) => void; notify: (message: string) => void }) {
+  return <div className="module-two-col import-layout"><article className="card upload-card"><div><Icon name="download" size={35}/></div><h3>Upload participant data</h3><p>Choose a CSV file with campus, activity, participant count, and sex-disaggregated fields.</p><label className="file-button"><input type="file" accept=".csv" onChange={(e) => setFileName(e.target.files?.[0]?.name || "")}/>{fileName ? "Choose a different file" : "Choose CSV file"}</label>{fileName && <><div className="selected-file"><Icon name="check" size={17}/><span><b>{fileName}</b><small>Ready to validate</small></span></div><button className="primary-button" onClick={() => notify("Import validated successfully")}>Validate and import</button></>}</article>
+    <article className="card module-card import-guide"><h3>Required CSV columns</h3><p>Use the template structure below to ensure clean and accessible GAD reporting.</p>{["activity_name", "campus", "activity_date", "women_participants", "men_participants", "items_avoided", "waste_prevented_kg"].map((column) => <code key={column}>{column}<Icon name="check" size={14}/></code>)}<button className="outline-button" onClick={() => notify("CSV template downloaded")}><Icon name="download" size={16}/> Download template</button></article></div>;
+}
+
+function SettingsModule({ settings, setSettings }: { settings: { alerts: boolean; summaries: boolean; compact: boolean }; setSettings: (value: { alerts: boolean; summaries: boolean; compact: boolean }) => void }) {
+  const Toggle = ({ field, title, text }: { field: keyof typeof settings; title: string; text: string }) => <label className="setting-row"><div><b>{title}</b><span>{text}</span></div><input type="checkbox" checked={settings[field]} onChange={(e) => setSettings({...settings, [field]: e.target.checked})}/></label>;
+  return <div className="module-two-col settings-layout"><article className="card module-card"><h3>Notifications</h3><Toggle field="alerts" title="Compliance alerts" text="Notify administrators about overdue assessments."/><Toggle field="summaries" title="Weekly summary" text="Send a weekly university monitoring summary."/></article><article className="card module-card"><h3>Dashboard preferences</h3><Toggle field="compact" title="Compact data tables" text="Show more records on each page."/><label className="setting-select"><span>Default campus</span><select><option>All Campuses</option><option>Main Campus</option><option>Bontoc</option></select></label><label className="setting-select"><span>Waste measurement</span><select><option>Kilograms (kg)</option><option>Metric tonnes (t)</option></select></label></article></div>;
 }
 
 function LoadingDashboard() {
