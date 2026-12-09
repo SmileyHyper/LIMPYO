@@ -1,0 +1,10 @@
+{
+  "description": "Helps Southern Leyte State University personnel monitor single-use food service items, policy compliance, environmental impact, and GAD participation across campuses.",
+  "robots": {
+    "index": false
+  },
+  "accessibility": {
+    "addBypassLinks": false,
+    "ignoreReducedMotion": false
+  }
+}
