@@ -63,11 +63,11 @@ function Login({ onSuccess }: { onSuccess: () => void }) {
     <div className="login-photo" />
     <div className="login-card">
       <Logo />
-      <div className="login-heading">
-        <h1>LIMPYO SLSU</h1>
-        <p>Digital Monitoring and Impact Assessment System for Single-Use Food Service Items</p>
-        <RibbonBadge />
-      </div>
+      <RibbonBadge />
+      <header className="login-intro">
+        <h1>Welcome back</h1>
+        <p>Sign in with your university account to continue to LIMPYO SLSU.</p>
+      </header>
       <form onSubmit={submit} noValidate>
         <label htmlFor="email">University email</label>
         <div className={`field ${status === "error" ? "field-error" : ""}`}>
@@ -154,6 +154,7 @@ function Dashboard({ onLogout }: { onLogout: () => void }) {
   const [loading, setLoading] = useState(false);
   const [empty, setEmpty] = useState(false);
   const [toast, setToast] = useState("");
+  const [launchActivityForm, setLaunchActivityForm] = useState(false);
   const changeFilter = (value?: string) => {
     setLoading(true);
     setEmpty(false);
@@ -161,15 +162,15 @@ function Dashboard({ onLogout }: { onLogout: () => void }) {
   };
   const notify = (message: string) => { setToast(message); window.setTimeout(() => setToast(""), 2200); };
   const exportCsv = () => notify("Report downloaded");
-  return <div className="dashboard-shell">
+  return <div className={`dashboard-shell ${selected === "Activity Monitoring" ? "activity-shell" : ""}`}>
     <Sidebar open={sidebar} onClose={() => setSidebar(false)} onLogout={onLogout} selected={selected} onSelect={setSelected}/>
     <div className="dashboard-main">
       <div className="mobile-top"><button onClick={() => setSidebar(true)} aria-label="Open menu"><Icon name="menu"/></button><Logo compact/><span>{selected}</span><button className="mobile-logout" onClick={onLogout} aria-label="Log out"><Icon name="logout" size={19}/></button></div>
-      <header className="hero-banner" style={{ "--campus": `url(${campusImage})` } as React.CSSProperties}>
-        <div className="hero-content"><Logo/><div className="hero-divider"/><div><span>Development of</span><h1>LIMPYO SLSU</h1><p>Digital Monitoring and Impact Assessment System for Single-Use Food Service Items</p></div></div>
-        <button className="hero-logout" onClick={onLogout}><Icon name="logout" size={16}/> Log out</button>
-        <RibbonBadge/><Icon name="leaf" size={30} className="hero-leaf"/><div className="hero-swoosh"/>
-      </header>
+      {selected !== "Activity Monitoring" && <header className="hero-banner" style={{ "--campus": `url(${campusImage})` } as React.CSSProperties}>
+        <div className="hero-content"><div><span>University monitoring</span><h1>Environmental progress, at a glance</h1><p>Track campus activities, single-use items and impact across all SLSU campuses.</p></div></div>
+        {selected === "Dashboard" && <div className="hero-actions"><button className="hero-view-activities" onClick={() => setSelected("Activity Monitoring")}>View activities</button><button className="hero-add-activity" onClick={() => { setSelected("Activity Monitoring"); setLaunchActivityForm(true); }}>+ &nbsp; Add activity</button></div>}
+        <Icon name="leaf" size={30} className="hero-leaf"/><div className="hero-swoosh"/>
+      </header>}
       {selected === "Dashboard" ? <><section className="toolbar">
         <div className="page-title"><span><Icon name="bars"/></span><div><small>OVERVIEW</small><h2>University-wide Dashboard</h2></div></div>
         <div className="filters">
@@ -179,7 +180,7 @@ function Dashboard({ onLogout }: { onLogout: () => void }) {
         </div>
       </section>
       {loading ? <LoadingDashboard/> : empty ? <EmptyState onReset={() => changeFilter()}/> : <DashboardContent/>}
-      </> : <ModulePage name={selected} notify={notify}/>}
+      </> : <ModulePage name={selected} notify={notify} openNewActivity={launchActivityForm} onActivityFormOpened={() => setLaunchActivityForm(false)}/>}
     </div>
     {toast && <div className="toast" role="status"><span><Icon name="check" size={16}/></span> {toast}</div>}
   </div>;
@@ -198,37 +199,38 @@ const moduleInfo: Record<string, { icon: IconName; eyebrow: string; description:
 };
 
 const activityRows = [
-  ["Plastic-Free Orientation Week", "Main Campus", "Nov 18, 2026", "1,240", "Completed"],
-  ["Reusable Tumbler Campaign", "Maasin City", "Nov 12, 2026", "680", "Completed"],
-  ["Green Canteen Assessment", "Bontoc", "Nov 08, 2026", "—", "In review"],
-  ["Zero-Waste Food Fair", "San Juan", "Oct 29, 2026", "930", "Completed"],
-  ["Eco-Ambassador Training", "Hinunangan", "Dec 04, 2026", "320", "Scheduled"],
+  ["Orientation", "Main Campus", "Dec 9, 2026", "50", "Scheduled"],
+  ["Seminar", "Main Campus", "Dec 9, 2026", "100", "Scheduled"],
 ];
 
-function ModulePage({ name, notify }: { name: string; notify: (message: string) => void }) {
+function ModulePage({ name, notify, openNewActivity = false, onActivityFormOpened = () => {} }: { name: string; notify: (message: string) => void; openNewActivity?: boolean; onActivityFormOpened?: () => void }) {
   const info = moduleInfo[name];
   const [search, setSearch] = useState("");
   const [status, setStatus] = useState("All statuses");
-  const [added, setAdded] = useState(false);
+  const [activities, setActivities] = useState(activityRows);
+  const [showActivityForm, setShowActivityForm] = useState(false);
+  useEffect(() => { if (openNewActivity && name === "Activity Monitoring") { setShowActivityForm(true); onActivityFormOpened(); } }, [openNewActivity, name]);
   const [fileName, setFileName] = useState("");
   const [settings, setSettings] = useState({ alerts: true, summaries: true, compact: false });
-  const filteredActivities = activityRows.filter((row) =>
+  const filteredActivities = activities.filter((row) =>
     row.join(" ").toLowerCase().includes(search.toLowerCase()) &&
     (status === "All statuses" || row[4] === status)
   );
   const runAction = () => {
-    if (name === "Activity Monitoring") setAdded(true);
+    if (name === "Activity Monitoring") setShowActivityForm(true);
     else if (name === "Reports" || name === "Campus Performance") notify(name === "Reports" ? "Report prepared for download" : "Comparison exported");
     else if (name === "Settings") notify("Settings saved");
     else if (name !== "GAD Import") notify(`${info.action.replace(/^(Add|New|Record|Generate) /, "")} saved`);
   };
 
-  return <section className="module-page">
+  return <section className={`module-page ${name === "Activity Monitoring" ? "activity-page" : ""}`}>
+    {name === "Activity Monitoring" && <div className="activity-topbar"><div><span>Monitoring</span><b>/</b><strong>Activity Monitoring</strong></div><time>{new Date().toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric", year: "numeric" })}</time></div>}
     <div className="module-heading">
-      <div className="page-title"><span><Icon name={info.icon}/></span><div><small>{info.eyebrow}</small><h2>{name}</h2><p>{info.description}</p></div></div>
-      {name !== "GAD Import" && <button className="module-action" onClick={runAction}>+ {info.action}</button>}
+      {name === "Activity Monitoring" ? <div className="activity-page-title"><h1>Activity Monitoring</h1><p>Track program activities and participation across SLSU campuses.</p></div> : <div className="page-title"><span><Icon name={info.icon}/></span><div><small>{info.eyebrow}</small><h2>{name}</h2><p>{info.description}</p></div></div>}
+      {name === "Activity Monitoring" ? <div className="activity-page-actions"><button className="activity-export" onClick={() => notify("Activity report exported")}><Icon name="download" size={16}/> Export</button><button className="module-action" onClick={runAction}>+ {info.action}</button></div> : name !== "GAD Import" && <button className="module-action" onClick={runAction}>+ {info.action}</button>}
     </div>
-    {name === "Activity Monitoring" && <ActivityModule search={search} setSearch={setSearch} status={status} setStatus={setStatus} rows={filteredActivities} added={added} notify={notify}/>}
+    {name === "Activity Monitoring" && <ActivityModule search={search} setSearch={setSearch} status={status} setStatus={setStatus} rows={filteredActivities} totalRows={activities} notify={notify} onAdd={() => setShowActivityForm(true)} onDelete={(activity) => { setActivities((current) => current.filter((row) => row[0] !== activity)); notify("Activity deleted"); }}/>} 
+    {showActivityForm && name === "Activity Monitoring" && <ActivityForm onClose={() => setShowActivityForm(false)} onSave={(row) => { setActivities((current) => [row, ...current]); setShowActivityForm(false); notify("Activity added successfully"); }}/>}
     {name === "Single-Use Item Tracking" && <TrackingModule notify={notify}/>}
     {name === "Policy Compliance" && <ComplianceModule notify={notify}/>}
     {name === "Environmental Impact" && <ImpactModule/>}
@@ -245,20 +247,59 @@ function ModuleStats({ items }: { items: Array<[IconName, string, string, string
     <Kpi key={label} icon={icon} label={label} value={value} tone={tone}/>)}</div>;
 }
 
-function ActivityModule({ search, setSearch, status, setStatus, rows, added, notify }: {
+function ActivityModule({ search, setSearch, status, setStatus, rows, totalRows, notify, onAdd, onDelete }: {
   search: string; setSearch: (value: string) => void; status: string; setStatus: (value: string) => void;
-  rows: string[][]; added: boolean; notify: (message: string) => void;
+  rows: string[][]; totalRows: string[][]; notify: (message: string) => void; onAdd: () => void; onDelete: (activity: string) => void;
 }) {
+  const completed = totalRows.filter((row) => row[4] === "Completed").length;
+  const inReview = totalRows.filter((row) => row[4] === "In review").length;
+  const scheduled = totalRows.filter((row) => row[4] === "Scheduled").length;
+  const participants = totalRows.reduce((sum, row) => sum + (Number(row[3].replaceAll(",", "")) || 0), 0);
+  const today = new Date().toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
+  const tabs = [["All statuses", "All", totalRows.length], ["Scheduled", "Scheduled", scheduled], ["In review", "In review", inReview], ["Completed", "Completed", completed]];
   return <>
-    <ModuleStats items={[["calendar", "Total Activities", "150", "green"], ["check", "Completed", "132", "blue"], ["activity", "In Review", "12", "purple"], ["calendar", "Scheduled", "6", "lavender"]]}/>
-    <article className="card module-card">
-      <div className="table-tools"><div><h3>Recent monitoring activities</h3><span>Sample records from all campuses</span></div><div className="table-filters"><input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search activities or campus"/><select value={status} onChange={(e) => setStatus(e.target.value)}><option>All statuses</option><option>Completed</option><option>In review</option><option>Scheduled</option></select></div></div>
-      <div className="data-table-wrap"><table className="data-table"><thead><tr><th>Activity</th><th>Campus</th><th>Date</th><th>Participants</th><th>Status</th><th/></tr></thead><tbody>
-        {added && <tr><td><b>New monitoring activity</b></td><td>All Campuses</td><td>Draft</td><td>—</td><td><StatusBadge value="Draft"/></td><td><button onClick={() => notify("Draft activity opened")}>Edit</button></td></tr>}
-        {rows.map((row) => <tr key={row[0]}>{row.slice(0,4).map((cell, i) => <td key={cell}>{i === 0 ? <b>{cell}</b> : cell}</td>)}<td><StatusBadge value={row[4]}/></td><td><button onClick={() => notify(`${row[0]} opened`)}>View</button></td></tr>)}
-      </tbody></table>{rows.length === 0 && <div className="table-empty">No activities match these filters.</div>}</div>
-    </article>
+    <div className="activity-summary"><article className="activity-metric activity-metric-primary"><span>Total activities</span><strong>{totalRows.length}</strong><small>{participants.toLocaleString()} participants in total</small></article><article className="activity-metric"><span><i className="dot scheduled-dot"/>Scheduled</span><strong>{scheduled}</strong><small>{scheduled === totalRows.length ? "Both set for today" : `${scheduled} upcoming activities`}</small></article><article className="activity-metric"><span><i className="dot review-dot"/>In review</span><strong>{inReview}</strong><small>{inReview === 0 ? "Nothing awaiting review" : "Needs your attention"}</small></article><article className="activity-metric"><span><i className="dot completed-dot"/>Completed</span><strong>{completed}</strong><small>{completed} of {totalRows.length} activities</small></article></div>
+    <div className="activity-content-grid"><article className="card activity-list-card"><div className="activity-list-toolbar"><div className="activity-tabs" role="tablist" aria-label="Filter activities by status">{tabs.map(([value, label, count]) => <button key={value} role="tab" aria-selected={status === value} className={status === value ? "selected" : ""} onClick={() => setStatus(value)}>{label}<span>{count}</span></button>)}</div><input aria-label="Search activities or campus" value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search activities or campus"/></div>
+      <div className="activity-table-wrap"><table className="activity-table"><thead><tr><th>Activity</th><th>Date</th><th>Participants</th><th>Status</th><th>Action</th></tr></thead><tbody>{rows.map((row) => <tr key={row[0]}><td><div className="activity-name-cell"><span>{row[0].slice(0, 1).toUpperCase()}</span><div><b>{row[0]}</b><small>{row[1]}</small></div></div></td><td><b>{row[2]}</b>{row[2] === today && <small className="today-label">Today</small>}</td><td className="participant-cell">{row[3]}</td><td><StatusBadge value={row[4]}/></td><td><div className="activity-actions"><button className="activity-view-button" onClick={() => notify(`${row[0]} opened`)}>View</button><button className="activity-delete-button" aria-label={`Delete ${row[0]}`} onClick={() => onDelete(row[0])}>Delete</button></div></td></tr>)}</tbody></table>{rows.length === 0 && <div className="table-empty">No activities match these filters.</div>}</div><footer className="activity-table-footer">Showing {rows.length} of {totalRows.length} activities</footer>
+    </article><aside className="activity-insights"><article className="card activity-side-card"><h3>Today’s schedule</h3><div className="today-schedule"><span><small>{new Date().toLocaleDateString("en-US", { month: "short" })}</small><b>{new Date().getDate()}</b></span><div>{totalRows.filter((row) => row[2] === today).map((row) => <p key={row[0]}><b>{row[0]}</b> · {row[1]}</p>)}{!totalRows.some((row) => row[2] === today) && <p>No activities scheduled today</p>}</div></div></article><article className="card activity-side-card"><h3>Participants by activity</h3>{totalRows.map((row) => <div className="participant-bar" key={row[0]}><div><span>{row[0]}</span><b>{row[3]}</b></div><i><span style={{ width: `${participants ? Math.max(8, Number(row[3].replaceAll(",", "")) / participants * 100) : 0}%` }}/></i></div>)}</article></aside></div>
   </>;
+}
+
+function ActivityForm({ onClose, onSave }: { onClose: () => void; onSave: (row: string[]) => void }) {
+  const [error, setError] = useState("");
+  const [previewName, setPreviewName] = useState("");
+  const [previewCampus, setPreviewCampus] = useState("");
+  const [previewDate, setPreviewDate] = useState(new Date().toISOString().slice(0, 10));
+  const [previewParticipants, setPreviewParticipants] = useState("0");
+  const [previewStatus, setPreviewStatus] = useState("Scheduled");
+  useEffect(() => {
+    const previous = document.activeElement as HTMLElement | null;
+    document.getElementById("activity-name")?.focus();
+    const onKey = (event: KeyboardEvent) => { if (event.key === "Escape") onClose(); };
+    document.addEventListener("keydown", onKey);
+    return () => { document.removeEventListener("keydown", onKey); previous?.focus(); };
+  }, [onClose]);
+  const submit = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const data = new FormData(event.currentTarget);
+    const count = Number(data.get("participants"));
+    if (!Number.isInteger(count) || count < 0) { setError("Enter a whole number of 0 or more."); return; }
+    const [year, month, day] = String(data.get("date")).split("-").map(Number);
+    const date = new Date(year, month - 1, day).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
+    onSave([String(data.get("name")).trim(), String(data.get("campus")), date, count.toLocaleString(), String(data.get("status")), String(data.get("notes") || "")]);
+  };
+  return <div className="activity-overlay" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose(); }}><section className="activity-dialog" role="dialog" aria-modal="true" aria-labelledby="activity-form-title">
+    <header className="activity-dialog-header"><div><small>PROGRAM MONITORING</small><h2 id="activity-form-title">Add activity</h2><p>Enter the details for this monitoring record.</p></div><button className="activity-close" type="button" onClick={onClose} aria-label="Close form">×</button></header>
+    <form onSubmit={submit}><div className="activity-fields">
+      <label className="wide" htmlFor="activity-name">Activity name <em>Required</em><input id="activity-name" name="name" required maxLength={120} placeholder="e.g. Orientation" value={previewName} onChange={(e) => setPreviewName(e.target.value)}/></label>
+      <label htmlFor="activity-campus">Campus <em>Required</em><select id="activity-campus" name="campus" required value={previewCampus} onChange={(e) => setPreviewCampus(e.target.value)}><option value="" disabled>Select campus</option>{["Main Campus", "Maasin City", "Bontoc", "San Juan", "Hinunangan"].map((campus) => <option key={campus}>{campus}</option>)}</select></label>
+      <label htmlFor="activity-date">Date <em>Required</em><input id="activity-date" name="date" type="date" required value={previewDate} onChange={(e) => setPreviewDate(e.target.value)}/></label>
+      <label htmlFor="activity-participants">Expected participants<input id="activity-participants" name="participants" type="number" min="0" step="1" value={previewParticipants} aria-describedby={error ? "participant-error" : undefined} onChange={(e) => { setPreviewParticipants(e.target.value); setError(""); }}/>{error && <small id="participant-error" className="form-error" role="alert">{error}</small>}</label>
+      <fieldset className="status-choice"><legend>Status</legend><input type="hidden" name="status" value={previewStatus}/><div>{["Scheduled", "In review", "Completed"].map((value) => <button key={value} type="button" className={previewStatus === value ? "selected" : ""} onClick={() => setPreviewStatus(value)}>{value}</button>)}</div></fieldset>
+      <label className="wide" htmlFor="activity-notes">Notes <span>(optional)</span><textarea id="activity-notes" name="notes" placeholder="Add objectives, venue or other details" rows={3}/></label>
+      <div className="activity-preview wide"><span>?</span><div><small>Preview in table</small><b>{previewName || "Activity name"}</b><p>{previewCampus || "No campus"} · {new Date(`${previewDate}T00:00:00`).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })} · {Number(previewParticipants || 0).toLocaleString()} participants</p></div><StatusBadge value={previewStatus}/></div>
+    </div><footer className="activity-dialog-footer"><button type="button" className="activity-cancel" onClick={onClose}>Cancel</button><button className="activity-save" type="submit">✓ &nbsp;Save activity</button></footer></form>
+  </section></div>;
 }
 
 function StatusBadge({ value }: { value: string }) {

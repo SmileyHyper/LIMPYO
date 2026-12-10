@@ -48,31 +48,21 @@ function Skeleton({ className = "" }: { className?: string }) {
   return <div className={`skeleton ${className}`} />;
 }
 
-function SexCard({ sex, count, share, items, waste }: { sex: "Women" | "Men"; count: string; share: string; items: string; waste: string }) {
+function SexCard({ sex, count, share, estimatedKg }: { sex: "Women" | "Men"; count: string; share: string; estimatedKg: number }) {
   const women = sex === "Women";
   return <div className={`sex-card ${women ? "women" : "men"}`}>
     <div className="sex-head"><span><Icon name="people" size={22}/>{sex}</span><b>{share}</b></div>
-    <strong>{count}</strong><small>Participants</small>
-    <div className="sex-metrics"><span><small>Items Avoided</small><b>{items}</b></span><span><small>Waste Prevented</small><b>{waste}</b></span></div>
+    <strong>{count}</strong><small>Participants</small><span className="sex-weight-estimate">{estimatedKg.toLocaleString(undefined, { minimumFractionDigits: 1, maximumFractionDigits: 1 })} kg est.</span>
   </div>;
 }
 
-const itemRows = [
-  ["Plastic food containers", "20,000"], ["Styrofoam food containers", "8,000"],
-  ["Disposable plates and bowls", "15,000"], ["Plastic spoons, forks and knives", "18,000"],
-  ["Plastic cups and drinking glasses", "12,000"], ["Plastic straws", "6,000"],
-  ["Disposable beverage bottles", "5,000"], ["Other disposable food service items", "1,000"],
-];
-const bars = [
-  ["Containers", 28000, "28k"], ["Utensils", 18000, "18k"], ["Plates & bowls", 15000, "15k"],
-  ["Cups & glasses", 12000, "12k"], ["Straws", 6000, "6k"], ["Bottles", 5000, "5k"], ["Other", 1000, "1k"],
-];
 const campuses = [["Main Campus", 98], ["Tomas Oppus", 96], ["Bontoc", 95], ["San Juan", 94], ["Hinunangan", 97], ["Maasin City", 96]] as const;
 
-function Donut() {
+function Donut({ women, men, total }: { women: number; men: number; total: number }) {
+  const womenPercent = total ? Math.round(women / total * 100) : 0;
   return <div className="donut-wrap">
-    <div className="donut" title="Women: 7,500 (60%) • Men: 5,000 (40%)"><div><strong>12,500</strong><span>Participants</span></div></div>
-    <div className="legend"><span><i className="purple"/> <b>Women</b> 60% (7,500)</span><span><i className="blue"/> <b>Men</b> 40% (5,000)</span></div>
+    <div className="donut" style={{ background: total ? `conic-gradient(#7046ad 0 ${womenPercent}%, #2877bd ${womenPercent}% 100%)` : "#e5eaf0" }} title={`Women: ${women.toLocaleString()} (${womenPercent}%) | Men: ${men.toLocaleString()} (${total ? 100 - womenPercent : 0}%)`}><div><strong>{total.toLocaleString()}</strong><span>Recorded participants</span></div></div>
+    <div className="legend"><span><i className="purple"/> <b>Women</b> {womenPercent}% ({women.toLocaleString()})</span><span><i className="blue"/> <b>Men</b> {total ? 100 - womenPercent : 0}% ({men.toLocaleString()})</span></div>
   </div>;
 }
 
@@ -84,33 +74,67 @@ function Impact({ icon, label, value }: { icon: IconName; label: string; value: 
   return <div className="impact-metric"><span><Icon name={icon}/></span><div><small>{label}</small><b>{value}</b></div></div>;
 }
 
-function DashboardContent() {
+function DashboardContent({ activities, measurements }: { activities: any[]; measurements: any[] }) {
+  const womenParticipants = activities.reduce((total, activity) => total + (activity.women_count === null ? 0 : Number(activity.women_count)), 0);
+  const menParticipants = activities.reduce((total, activity) => total + (activity.men_count === null ? 0 : Number(activity.men_count)), 0);
+  const sexRecordedParticipants = womenParticipants + menParticipants;
+  const totalParticipants = activities.reduce((total, activity) => total + Number(activity.participants ?? 0), 0);
+  const sexNotRecorded = activities.filter((activity) => activity.women_count === null || activity.men_count === null).reduce((total, activity) => total + Number(activity.participants ?? 0), 0);
+  const weightByActivity = measurements.reduce((totals: Record<number, number>, row) => {
+    const activityId = Number(row.activity_id);
+    totals[activityId] = (totals[activityId] || 0) + Number(row.weight_grams || 0);
+    return totals;
+  }, {});
+  const allocatedPlasticGrams = activities.reduce((totals, activity) => {
+    if (activity.status !== "Completed" || activity.women_count === null || activity.men_count === null) return totals;
+    const women = Number(activity.women_count);
+    const men = Number(activity.men_count);
+    const participants = women + men;
+    if (!participants) return totals;
+    const weight = weightByActivity[Number(activity.id)] || 0;
+    totals.women += weight * women / participants;
+    totals.men += weight * men / participants;
+    return totals;
+  }, { women: 0, men: 0 });
+  const womenShare = sexRecordedParticipants ? Math.round(womenParticipants / sexRecordedParticipants * 100) : 0;
+  const menShare = sexRecordedParticipants ? 100 - womenShare : 0;
+  const itemTotals = measurements.reduce((totals: Record<string, number>, row) => {
+    totals[row.item_name] = (totals[row.item_name] || 0) + Number(row.item_count || 0);
+    return totals;
+  }, {});
+  const itemRows = Object.entries(itemTotals).sort((a, b) => b[1] - a[1]).map(([name, count]) => [name, count.toLocaleString()]);
+  const totalItems = measurements.reduce((total, row) => total + Number(row.item_count || 0), 0);
+  const wasteGrams = measurements.reduce((total, row) => total + Number(row.weight_grams || 0), 0);
+  const wasteKg = `${(wasteGrams / 1000).toLocaleString(undefined, { maximumFractionDigits: 2 })} kg`;
+  const bars = Object.entries(itemTotals).sort((a, b) => b[1] - a[1]).map(([name, value]) => [name, value, value >= 1000 ? `${Math.round(value / 1000)}k` : String(value)]);
+  const maxBar = Math.max(1, ...bars.map(([, value]) => Number(value)));
   return <div className="dashboard-content">
     <section className="kpi-grid" aria-label="Key metrics">
-      <Kpi icon="calendar" label="Activities Monitored" value="150" tone="green"/>
-      <Kpi icon="people" label="Total Participants" value="12,500" tone="blue"/>
-      <Kpi icon="people" label="Women Participants" value="7,500 (60%)" tone="purple"/>
-      <Kpi icon="people" label="Men Participants" value="5,000 (40%)" tone="sky"/>
-      <Kpi icon="leaf" label="Single-Use Items Avoided" value="85,000" tone="green"/>
-      <Kpi icon="recycle" label="Estimated Waste Prevented" value="620 kg" tone="lavender"/>
+      <Kpi icon="calendar" label="Activities Monitored" value={activities.length.toLocaleString()} tone="green"/>
+      <Kpi icon="people" label="Total Participants" value={totalParticipants.toLocaleString()} tone="blue"/>
+      <Kpi icon="people" label="Women Participants" value={`${womenParticipants.toLocaleString()} (${womenShare}%)`} tone="purple"/>
+      <Kpi icon="people" label="Men Participants" value={`${menParticipants.toLocaleString()} (${menShare}%)`} tone="sky"/>
+      <Kpi icon="leaf" label="Single-Use Items Avoided" value={totalItems.toLocaleString()} tone="green"/>
+      <Kpi icon="recycle" label="Estimated Waste Prevented" value={wasteKg} tone="lavender"/>
     </section>
     <section className="row-feature">
       <article className="card gad-card">
-        <div className="gold-header"><h3>Participation and Environmental Contribution</h3></div>
-        <div className="sex-grid"><SexCard sex="Women" count="7,500" share="60%" items="51,000" waste="372 kg"/><SexCard sex="Men" count="5,000" share="40%" items="34,000" waste="248 kg"/></div>
-        <p className="footnote">Split by sex is allocated by participant share.</p>
-      </article>
-      <article className="card chart-card"><CardTitle title="Participants Distribution by Sex"/><Donut/></article>
+        <div className="gold-header"><h3>Participation by sex</h3></div>
+        <div className="sex-grid"><SexCard sex="Women" count={womenParticipants.toLocaleString()} share={`${womenShare}%`} estimatedKg={allocatedPlasticGrams.women / 1000}/><SexCard sex="Men" count={menParticipants.toLocaleString()} share={`${menShare}%`} estimatedKg={allocatedPlasticGrams.men / 1000}/></div>
+        <p className="sex-estimate-note">Estimated share, allocated by participant count.</p>
+        <p className="footnote">{sexRecordedParticipants.toLocaleString()} participants have recorded counts by sex; {sexNotRecorded.toLocaleString()}</p>
+      </article> participants have sex not recorded.
+      <article className="card chart-card"><CardTitle title="Participants Distribution by Sex" subtitle="Recorded women and men counts"/><Donut women={womenParticipants} men={menParticipants} total={sexRecordedParticipants}/></article>
       <article className="card compliance"><CardTitle title="Overall Compliance Rate"/><div className="shield-icon"><Icon name="shield" size={42}/><Icon name="check" size={20}/></div><strong>96%</strong><span>UNIVERSITY-WIDE</span><div className="progress"><i style={{width: "96%"}}/></div><Icon name="leaf" size={115} className="watermark"/></article>
     </section>
     <section className="row-three bottom-row">
       <article className="card item-list"><CardTitle title="Single-Use Food Service Items Monitored" subtitle="Items Avoided"/>
         <div>{itemRows.map(([label, count], i) => <div className="list-row" key={label}><span className="mini-icon">{i % 2 ? "◇" : "○"}</span><span>{label}</span><b>{count}</b></div>)}</div>
-        <div className="total-row"><span>TOTAL SINGLE-USE ITEMS AVOIDED</span><b>85,000</b></div>
+        <div className="total-row"><span>TOTAL SINGLE-USE ITEMS ESTIMATED</span><b>{totalItems.toLocaleString()}</b></div>
       </article>
       <article className="card bar-card"><CardTitle title="Single-Use Items Avoided by Category"/>
-        <div className="bar-chart">{bars.map(([label, value, display], i) => <div className="bar-column" key={label} title={`${label}: ${Number(value).toLocaleString()} items`}><b>{display}</b><div className={`bar b${i}`} style={{height: `${Math.max(8, Number(value) / 170)}px`}}/><span>{String(label).replace(" & ", "\n& ")}</span></div>)}</div>
-        <p className="chart-note">Hover over each bar for exact totals</p>
+        <div className="bar-chart">{bars.map(([label, value, display], i) => <div className="bar-column" key={label} title={`${label}: ${Number(value).toLocaleString()} estimated items`}><b>{display}</b><div className={`bar b${i % 7}`} style={{height: `${Math.max(8, Number(value) / maxBar * 125)}px`}}/><span>{String(label)}</span></div>)}</div>
+        <p className="chart-note">Estimated item counts from completed activities</p>
       </article>
       <article className="card campus-card"><CardTitle title="Compliance Performance by Campus" subtitle="Policy compliance rate"/>
         <div className="campus-list">{campuses.map(([name, value]) => <div className="campus-progress" key={name}><div><span>{name}</span><b>{value}%</b></div><div className="progress"><i style={{width: `${value}%`}}/></div></div>)}</div>
@@ -119,22 +143,22 @@ function DashboardContent() {
     </section>
     <section className="impact-strip">
       <div className="impact-title"><span><Icon name="leaf" size={27}/></span><div><small>ENVIRONMENTAL IMPACT</small><b>Collective progress</b></div></div>
-      <Impact icon="recycle" label="Total Waste Prevented" value="620 kg"/>
-      <Impact icon="leaf" label="Total Items Avoided" value="85,000"/>
+      <Impact icon="recycle" label="Estimated Plastic Weight" value={wasteKg}/>
+      <Impact icon="leaf" label="Estimated Plastic Items" value={totalItems.toLocaleString()}/>
       <Impact icon="activity" label="Reduction from Baseline" value="↓ 35%"/>
     </section>
   </div>;
 }
 
-export default function Dashboard({ auth }) {
+export default function Dashboard({ auth, activities = [], measurements = [] }: { auth: any; activities?: any[]; measurements?: any[] }) {
     return (
         <AuthenticatedLayout
             user={auth.user}
         >
             <Head title="Dashboard" />
-            <div className="dashboard-shell py-12">
+            <div className="dashboard-page py-12">
               <div className="mx-auto max-w-7xl sm:px-6 lg:px-8">
-                <DashboardContent />
+                <DashboardContent activities={activities} measurements={measurements} />
               </div>
             </div>
         </AuthenticatedLayout>

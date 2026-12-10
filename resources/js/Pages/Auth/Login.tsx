@@ -61,11 +61,10 @@ export default function Login({ status, canResetPassword }) {
             <div className="login-photo" />
             <div className="login-card">
                 <Logo />
-                <div className="login-heading">
-                    <h1>LIMPYO SLSU</h1>
-                    <p>Digital Monitoring and Impact Assessment System for Single-Use Food Service Items</p>
-                </div>
-
+                <header className="login-intro">
+                    <h1>Welcome</h1>
+                    <p>Sign in with your university account to continue to LIMPYO SLSU.</p>
+                </header>
                 {status && (
                     <div className="mb-4 text-sm font-medium text-green-600 text-center">
                         {status}
@@ -81,7 +80,7 @@ export default function Login({ status, canResetPassword }) {
                             name="email"
                             type="email"
                             value={data.email}
-                            placeholder="name@southernleytestateu.edu.ph"
+                            placeholder="Enter your email"
                             autoComplete="email"
                             onChange={(e) => setData('email', e.target.value)}
                         />
