@@ -109,10 +109,10 @@ export default function PolicyCompliance({ auth, assessments = [] }) {
                 <article className="card module-card bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden">
                     <div className="table-tools flex flex-col md:flex-row justify-between items-center p-4 border-b border-gray-100 gap-4">
                         <div>
-                            <h3 className="text-navy font-bold">Campus policy checks</h3>
-                            <span className="text-gray-500 text-xs">Latest assessment status</span>
+                            <h3 className="text-navy font-bold">Latest campus assessments</h3>
+                            <span className="text-gray-500 text-xs">One current assessment per campus</span>
                         </div>
-                        <span className="compliance-count">{assessments.length} campuses monitored</span>
+                        <span className="compliance-count">{assessments.length} {assessments.length === 1 ? "campus" : "campuses"} monitored</span>
                     </div>
                     {assessments.length ? <div className="compliance-grid grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 p-4">
                         {assessments.map((assessment) => (

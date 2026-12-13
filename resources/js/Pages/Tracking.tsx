@@ -1,6 +1,7 @@
 import AuthenticatedLayout from "@/Layouts/AuthenticatedLayout";
 import { Head, useForm } from "@inertiajs/react";
-import { FormEvent, useMemo, useState } from "react";
+import { CSSProperties, FormEvent, useMemo, useState } from "react";
+import campusImage from "../assets/slsu-campus.png";
 
 type Measurement = {
     id: number;
@@ -66,7 +67,7 @@ export default function Tracking({ auth, measurements = [], plasticRates = [], c
                     <div className="tracking-actions"><button type="button" className="ref-export" onClick={() => exportMeasurements(visibleMeasurements)} disabled={!visibleMeasurements.length}>Export</button></div>
                 </header>
 
-                <section className="ref-summary-grid tracking-summary-grid" aria-label="Plastic estimate summary">
+                <section className="ref-summary-grid tracking-summary-grid" aria-label="Plastic estimate summary" style={{ "--tracking-campus": `url(${campusImage})` } as CSSProperties}>
                     <article className="ref-summary-primary"><span>Estimated plastic weight</span><strong>{(estimatedWeightGrams / 1000).toLocaleString(undefined, { maximumFractionDigits: 2 })} kg</strong><small>{estimatedWeightGrams.toLocaleString(undefined, { maximumFractionDigits: 3 })} grams estimated</small></article>
                     <article><span>Estimated items</span><strong>{estimatedItemCount.toLocaleString()}</strong><small>From completed activities</small></article>
                 </section>

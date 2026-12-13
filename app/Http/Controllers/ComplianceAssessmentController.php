@@ -26,7 +26,12 @@ class ComplianceAssessmentController extends Controller
         }
 
         return Inertia::render('PolicyCompliance', [
-            'assessments' => ComplianceAssessment::all()
+            'assessments' => ComplianceAssessment::query()
+                ->orderByDesc('created_at')
+                ->orderByDesc('id')
+                ->get()
+                ->unique('campus')
+                ->values(),
         ]);
     }
 

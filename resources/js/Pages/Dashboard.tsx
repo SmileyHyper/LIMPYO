@@ -1,7 +1,7 @@
-import { FormEvent, ReactNode, useEffect, useState } from "react";
+import { FormEvent, ReactNode, useEffect, useRef, useState } from "react";
 import campusImage from "../assets/slsu-campus.png";
 import AuthenticatedLayout from "@/Layouts/AuthenticatedLayout";
-import { Head } from "@inertiajs/react";
+import { Head, Link } from "@inertiajs/react";
 
 type IconName =
   | "activity" | "bars" | "calendar" | "check" | "chevron" | "download"
@@ -56,15 +56,19 @@ function SexCard({ sex, count, share, estimatedKg }: { sex: "Women" | "Men"; cou
   </div>;
 }
 
-const campuses = [["Main Campus", 98], ["Tomas Oppus", 96], ["Bontoc", 95], ["San Juan", 94], ["Hinunangan", 97], ["Maasin City", 96]] as const;
-
 function Donut({ women, men, total }: { women: number; men: number; total: number }) {
   const womenPercent = total ? Math.round(women / total * 100) : 0;
+  const menPercent = total ? 100 - womenPercent : 0;
   return <div className="donut-wrap">
-    <div className="donut" style={{ background: total ? `conic-gradient(#7046ad 0 ${womenPercent}%, #2877bd ${womenPercent}% 100%)` : "#e5eaf0" }} title={`Women: ${women.toLocaleString()} (${womenPercent}%) | Men: ${men.toLocaleString()} (${total ? 100 - womenPercent : 0}%)`}><div><strong>{total.toLocaleString()}</strong><span>Recorded participants</span></div></div>
-    <div className="legend"><span><i className="purple"/> <b>Women</b> {womenPercent}% ({women.toLocaleString()})</span><span><i className="blue"/> <b>Men</b> {total ? 100 - womenPercent : 0}% ({men.toLocaleString()})</span></div>
+    <div className="donut-detail">
+      <div className="donut" tabIndex={0} role="img" aria-label={`Participant distribution: ${women.toLocaleString()} women, ${womenPercent}%; ${men.toLocaleString()} men, ${menPercent}%.`} style={{ background: total ? `conic-gradient(#7046ad 0 ${womenPercent}%, #2877bd ${womenPercent}% 100%)` : "#e5eaf0" }}><div><strong>{total.toLocaleString()}</strong><span>Recorded participants</span></div></div>
+      <div className="donut-tooltip" aria-hidden="true"><span><i className="purple"/> Women <b>{women.toLocaleString()}</b> · {womenPercent}%</span><span><i className="blue"/> Men <b>{men.toLocaleString()}</b> · {menPercent}%</span></div>
+    </div>
+    <div className="legend"><span><i className="purple"/> <b>Women</b> {womenPercent}% ({women.toLocaleString()})</span><span><i className="blue"/> <b>Men</b> {menPercent}% ({men.toLocaleString()})</span></div>
   </div>;
 }
+
+const campuses = [["Main Campus", 98], ["Tomas Oppus", 96], ["Bontoc", 95], ["San Juan", 94], ["Hinunangan", 97], ["Maasin City", 96]] as const;
 
 function CardTitle({ title, subtitle }: { title: string; subtitle?: string }) {
   return <div className="card-title"><div><h3>{title}</h3>{subtitle && <span>{subtitle}</span>}</div><button aria-label={`More options for ${title}`}>•••</button></div>;
@@ -74,7 +78,72 @@ function Impact({ icon, label, value }: { icon: IconName; label: string; value: 
   return <div className="impact-metric"><span><Icon name={icon}/></span><div><small>{label}</small><b>{value}</b></div></div>;
 }
 
+function DashboardPopover({ icon, title, children }: { icon: IconName; title: string; children: ReactNode }) {
+  const detailsRef = useRef<HTMLDetailsElement>(null);
+
+  return <details className="dashboard-popover card" ref={detailsRef}>
+    <summary className="dashboard-popover-trigger">
+      <span className="dashboard-popover-icon"><Icon name={icon} size={21}/></span>
+      <span className="dashboard-popover-copy"><strong>{title}</strong></span>
+      <span className="dashboard-popover-action"><Icon name="chevron" size={16}/></span>
+    </summary>
+    <div className="dashboard-popover-panel" role="region" aria-label={`${title} details`}>
+      <button className="dashboard-popover-close" type="button" aria-label={`Close ${title} details`} onClick={() => { detailsRef.current?.removeAttribute("open"); }}>×</button>
+      {children}
+    </div>
+  </details>;
+}
+
+type CategoryChartType = "bar" | "line" | "pie" | "scatter";
+type CategoryDatum = { name: string; value: number };
+
+const chartColors = ["#1c67b1", "#e1a92d", "#279164", "#7046ad", "#168ca3", "#d66c45", "#64748b", "#c14f83", "#78a83b", "#4b78c2", "#d49a31"];
+
+function CategoryChart({ data, type }: { data: CategoryDatum[]; type: CategoryChartType }) {
+  const maxValue = Math.max(1, ...data.map((item) => item.value));
+  const plot = { left: 38, right: 560, top: 18, bottom: 166 };
+  const xFor = (index: number) => data.length > 1 ? plot.left + (index / (data.length - 1)) * (plot.right - plot.left) : (plot.left + plot.right) / 2;
+  const yFor = (value: number) => plot.bottom - value / maxValue * (plot.bottom - plot.top);
+
+  if (type === "pie") {
+    const total = data.reduce((sum, item) => sum + item.value, 0);
+    let cursor = 0;
+    const gradient = data.map((item, index) => {
+      const start = cursor;
+      cursor += total ? item.value / total * 100 : 0;
+      return `${chartColors[index % chartColors.length]} ${start}% ${cursor}%`;
+    }).join(", ");
+
+    return <div className="category-pie-layout">
+      <div className="category-pie" role="img" aria-label={`Pie chart of ${data.length} single-use item categories`} style={{ background: total ? `conic-gradient(${gradient})` : "#e5eaf0" }}>
+        <div><strong>{total.toLocaleString()}</strong><span>items avoided</span></div>
+      </div>
+      <div className="category-pie-legend">{data.map((item, index) => <div key={item.name} title={`${item.name}: ${item.value.toLocaleString()} items avoided`}><i style={{ background: chartColors[index % chartColors.length] }}/><span>{item.name}</span><b>{item.value.toLocaleString()}</b></div>)}</div>
+    </div>;
+  }
+
+  if (type === "scatter") {
+    const points = data.map((item, index) => `${xFor(index)},${yFor(item.value)}`).join(" ");
+    return <div className="category-scatter-wrap"><svg className="category-scatter" viewBox="0 0 580 205" role="img" aria-label="Scatter plot of avoided items by category">
+      {[0, 0.25, 0.5, 0.75, 1].map((fraction) => <g key={fraction}><line x1={plot.left} x2={plot.right} y1={yFor(maxValue * fraction)} y2={yFor(maxValue * fraction)} /><text x={plot.left - 7} y={yFor(maxValue * fraction) + 3}>{Math.round(maxValue * fraction).toLocaleString()}</text></g>)}
+      <polyline className="scatter-guide" points={points}/>
+      {data.map((item, index) => <circle key={item.name} cx={xFor(index)} cy={yFor(item.value)} r="5" fill={chartColors[index % chartColors.length]}><title>{`${item.name}: ${item.value.toLocaleString()} items avoided`}</title></circle>)}
+      <text className="scatter-axis-label" x="299" y="198">Item categories (ranked)</text>
+    </svg><div className="category-scatter-legend">{data.map((item, index) => <span key={item.name}><i style={{ background: chartColors[index % chartColors.length] }}/>{item.name}</span>)}</div></div>;
+  }
+
+  const points = data.map((item, index) => `${xFor(index)},${yFor(item.value)}`).join(" ");
+  return <div className="category-line-wrap"><svg className="category-line" viewBox="0 0 580 205" role="img" aria-label={`${type === "line" ? "Line" : "Bar"} chart of avoided items by category`}>
+    {[0, 0.25, 0.5, 0.75, 1].map((fraction) => <g key={fraction}><line x1={plot.left} x2={plot.right} y1={yFor(maxValue * fraction)} y2={yFor(maxValue * fraction)} /><text x={plot.left - 7} y={yFor(maxValue * fraction) + 3}>{Math.round(maxValue * fraction).toLocaleString()}</text></g>)}
+    {type === "line" ? <><polyline className="category-line-path" points={points}/>{data.map((item, index) => <circle key={item.name} cx={xFor(index)} cy={yFor(item.value)} r="4" fill={chartColors[index % chartColors.length]}><title>{`${item.name}: ${item.value.toLocaleString()} items avoided`}</title></circle>)}</> : data.map((item, index) => {
+      const barWidth = Math.min(30, Math.max(12, (plot.right - plot.left) / Math.max(data.length, 1) * 0.55));
+      return <g key={item.name}><rect x={xFor(index) - barWidth / 2} y={yFor(item.value)} width={barWidth} height={plot.bottom - yFor(item.value)} rx="4" fill={chartColors[index % chartColors.length]}><title>{`${item.name}: ${item.value.toLocaleString()} items avoided`}</title></rect><text className="category-bar-value" x={xFor(index)} y={yFor(item.value) - 5}>{item.value >= 1000 ? `${(item.value / 1000).toFixed(item.value % 1000 ? 1 : 0)}k` : item.value.toLocaleString()}</text></g>;
+    })}
+  </svg><div className="category-axis-labels">{data.map((item) => <span key={item.name} title={item.name}>{item.name}</span>)}</div></div>;
+}
+
 function DashboardContent({ activities, measurements }: { activities: any[]; measurements: any[] }) {
+  const [categoryChartType, setCategoryChartType] = useState<CategoryChartType>("bar");
   const womenParticipants = activities.reduce((total, activity) => total + (activity.women_count === null ? 0 : Number(activity.women_count)), 0);
   const menParticipants = activities.reduce((total, activity) => total + (activity.men_count === null ? 0 : Number(activity.men_count)), 0);
   const sexRecordedParticipants = womenParticipants + menParticipants;
@@ -107,46 +176,51 @@ function DashboardContent({ activities, measurements }: { activities: any[]; mea
   const wasteGrams = measurements.reduce((total, row) => total + Number(row.weight_grams || 0), 0);
   const wasteKg = `${(wasteGrams / 1000).toLocaleString(undefined, { maximumFractionDigits: 2 })} kg`;
   const bars = Object.entries(itemTotals).sort((a, b) => b[1] - a[1]).map(([name, value]) => [name, value, value >= 1000 ? `${Math.round(value / 1000)}k` : String(value)]);
-  const maxBar = Math.max(1, ...bars.map(([, value]) => Number(value)));
   return <div className="dashboard-content">
     <section className="kpi-grid" aria-label="Key metrics">
       <Kpi icon="calendar" label="Activities Monitored" value={activities.length.toLocaleString()} tone="green"/>
       <Kpi icon="people" label="Total Participants" value={totalParticipants.toLocaleString()} tone="blue"/>
-      <Kpi icon="people" label="Women Participants" value={`${womenParticipants.toLocaleString()} (${womenShare}%)`} tone="purple"/>
-      <Kpi icon="people" label="Men Participants" value={`${menParticipants.toLocaleString()} (${menShare}%)`} tone="sky"/>
+      <Kpi icon="people" label="Women Participants" value={womenParticipants.toLocaleString()} tone="purple"/>
+      <Kpi icon="people" label="Men Participants" value={menParticipants.toLocaleString()} tone="sky"/>
       <Kpi icon="leaf" label="Single-Use Items Avoided" value={totalItems.toLocaleString()} tone="green"/>
       <Kpi icon="recycle" label="Estimated Waste Prevented" value={wasteKg} tone="lavender"/>
     </section>
     <section className="row-feature">
       <article className="card gad-card">
-        <div className="gold-header"><h3>Participation by sex</h3></div>
+        <div className="gold-header"><h3>Participation by sex</h3><Link href={route("gad.analytics")} className="dashboard-gad-link">Full details <Icon name="chevron" size={14}/></Link></div>
         <div className="sex-grid"><SexCard sex="Women" count={womenParticipants.toLocaleString()} share={`${womenShare}%`} estimatedKg={allocatedPlasticGrams.women / 1000}/><SexCard sex="Men" count={menParticipants.toLocaleString()} share={`${menShare}%`} estimatedKg={allocatedPlasticGrams.men / 1000}/></div>
         <p className="sex-estimate-note">Estimated share, allocated by participant count.</p>
-        <p className="footnote">{sexRecordedParticipants.toLocaleString()} participants have recorded counts by sex; {sexNotRecorded.toLocaleString()}</p>
-      </article> participants have sex not recorded.
-      <article className="card chart-card"><CardTitle title="Participants Distribution by Sex" subtitle="Recorded women and men counts"/><Donut women={womenParticipants} men={menParticipants} total={sexRecordedParticipants}/></article>
+        <p className="footnote">{sexRecordedParticipants.toLocaleString()} participants have recorded counts by sex; {sexNotRecorded.toLocaleString()} participants have not reported sex counts.</p>
+      </article>
+      <article className="card chart-card"><CardTitle title="Participants Distribution by Sex" subtitle="Recorded women and men counts"/><Donut women={womenParticipants} men={menParticipants} total={sexRecordedParticipants}/><Link href={route("gad.analytics")} className="dashboard-chart-link">View GAD Analytics <Icon name="chevron" size={14}/></Link></article>
       <article className="card compliance"><CardTitle title="Overall Compliance Rate"/><div className="shield-icon"><Icon name="shield" size={42}/><Icon name="check" size={20}/></div><strong>96%</strong><span>UNIVERSITY-WIDE</span><div className="progress"><i style={{width: "96%"}}/></div><Icon name="leaf" size={115} className="watermark"/></article>
     </section>
-    <section className="row-three bottom-row">
-      <article className="card item-list"><CardTitle title="Single-Use Food Service Items Monitored" subtitle="Items Avoided"/>
+    <section className="row-three bottom-row dashboard-popovers" aria-label="Additional dashboard details">
+      <DashboardPopover icon="leaf" title="Items Monitored">
+      <article className="card item-list"><CardTitle title="Items Monitored" subtitle="Estimated items avoided by type"/>
         <div>{itemRows.map(([label, count], i) => <div className="list-row" key={label}><span className="mini-icon">{i % 2 ? "◇" : "○"}</span><span>{label}</span><b>{count}</b></div>)}</div>
-        <div className="total-row"><span>TOTAL SINGLE-USE ITEMS ESTIMATED</span><b>{totalItems.toLocaleString()}</b></div>
+        <div className="total-row"><span>Total items avoided</span><b>{totalItems.toLocaleString()}</b></div>
       </article>
-      <article className="card bar-card"><CardTitle title="Single-Use Items Avoided by Category"/>
-        <div className="bar-chart">{bars.map(([label, value, display], i) => <div className="bar-column" key={label} title={`${label}: ${Number(value).toLocaleString()} estimated items`}><b>{display}</b><div className={`bar b${i % 7}`} style={{height: `${Math.max(8, Number(value) / maxBar * 125)}px`}}/><span>{String(label)}</span></div>)}</div>
+      </DashboardPopover>
+      <DashboardPopover icon="bars" title="Category Chart">
+      <article className="card bar-card"><div className="category-chart-header"><div><h3>Single-Use Items Avoided by Category</h3><span>Compare estimated item counts across categories</span></div><div className="category-chart-switch" role="group" aria-label="Choose chart type">{(["bar", "line", "pie", "scatter"] as CategoryChartType[]).map((type) => <button type="button" key={type} className={categoryChartType === type ? "active" : ""} aria-pressed={categoryChartType === type} onClick={() => setCategoryChartType(type)}>{type === "scatter" ? "Scatter" : type[0].toUpperCase() + type.slice(1)}</button>)}</div></div>
+        <CategoryChart data={bars.map(([name, value]) => ({ name: String(name), value: Number(value) }))} type={categoryChartType}/>
         <p className="chart-note">Estimated item counts from completed activities</p>
       </article>
+      </DashboardPopover>
+      <DashboardPopover icon="shield" title="Campus Performance">
       <article className="card campus-card"><CardTitle title="Compliance Performance by Campus" subtitle="Policy compliance rate"/>
-        <div className="campus-list">{campuses.map(([name, value]) => <div className="campus-progress" key={name}><div><span>{name}</span><b>{value}%</b></div><div className="progress"><i style={{width: `${value}%`}}/></div></div>)}</div>
+        <div className="campus-list">{campuses.map(([name, value]) => <div className="campus-progress" key={name} title={`${name}: ${value}% policy compliance`}><div><span>{name}</span><b>{value}%</b></div><div className="progress"><i style={{width: `${value}%`}}/></div></div>)}</div>
         <div className="campus-average"><Icon name="check" size={18}/><span>University average</span><b>96%</b></div>
       </article>
+      </DashboardPopover>
     </section>
-    <section className="impact-strip">
+    <Link href={route("environmental-impact.index")} className="impact-strip dashboard-impact-link" aria-label="View Environmental Impact details">
       <div className="impact-title"><span><Icon name="leaf" size={27}/></span><div><small>ENVIRONMENTAL IMPACT</small><b>Collective progress</b></div></div>
       <Impact icon="recycle" label="Estimated Plastic Weight" value={wasteKg}/>
       <Impact icon="leaf" label="Estimated Plastic Items" value={totalItems.toLocaleString()}/>
       <Impact icon="activity" label="Reduction from Baseline" value="↓ 35%"/>
-    </section>
+    </Link>
   </div>;
 }
 
