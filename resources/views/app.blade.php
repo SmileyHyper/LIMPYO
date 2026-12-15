@@ -10,6 +10,8 @@
         <link rel="apple-touch-icon" href="{{ asset('apple-touch-icon.png') }}">
         <meta name="theme-color" content="#0b1f4b">
 
+        <link rel="manifest" href="{{ asset('manifest.json') }}">
+
         <title inertia>{{ config('app.name', 'Limpyo SLSU') }}</title>
 
         <!-- Fonts -->
@@ -24,5 +26,10 @@
     </head>
     <body class="font-sans antialiased">
         @inertia
+        <script>
+            if ('serviceWorker' in navigator) {
+                window.addEventListener('load', () => navigator.serviceWorker.register('/sw.js'));
+            }
+        </script>
     </body>
 </html>
