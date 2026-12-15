@@ -1,4 +1,3 @@
-<<<<<<< HEAD
 * text=auto eol=lf
 
 *.blade.php diff=html
@@ -10,7 +9,6 @@
 /.github export-ignore
 CHANGELOG.md export-ignore
 .styleci.yml export-ignore
-=======
 # Git LFS Tracking Rules
 # Generated for binary, large, and non-diffable file types
 
@@ -157,4 +155,6 @@ CHANGELOG.md export-ignore
 *.stl                filter=lfs diff=lfs merge=lfs -text
 *.nc                 filter=lfs diff=lfs merge=lfs -text
 *.mat                filter=lfs diff=lfs merge=lfs -text
->>>>>>> 92b842224acb47a3fb080823f8c736e189cc8783
+
+# Public manifest icons must be stored as image bytes for deploy hosts.
+public/icons/*.png -filter -diff -merge -text
