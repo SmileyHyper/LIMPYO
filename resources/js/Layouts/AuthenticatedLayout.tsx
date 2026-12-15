@@ -37,13 +37,13 @@ const menuGroups: { label: string; items: { label: string; routeName: string; ic
     { label: "Dashboard", routeName: "dashboard", icon: "grid" },
     { label: "Activity Monitoring", routeName: "activities.index", icon: "calendar" },
     { label: "Single-Use Item Tracking", routeName: "tracking.index", icon: "recycle" },
-    { label: "Policy Compliance", routeName: "compliance.index", icon: "shield" },
+    { label: "Campus Performance", routeName: "campus-performance.index", icon: "building" },
     { label: "Environmental Impact", routeName: "environmental-impact.index", icon: "leaf" },
   ] },
   { label: "Analytics", items: [
     { label: "GAD Analytics", routeName: "gad.analytics", icon: "chart" },
     { label: "Reports", routeName: "reports.index", icon: "file" },
-    { label: "Campus Performance", routeName: "campus-performance.index", icon: "building" },
+    { label: "Policy Compliance", routeName: "compliance.index", icon: "shield" },
   ] },
   { label: "Admin", items: [
     { label: "GAD Import", routeName: "gad-import.index", icon: "download" },
