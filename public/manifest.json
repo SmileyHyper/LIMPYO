@@ -1,14 +1,14 @@
 {
   "id": "/",
-  "name": "LIMPYO",
+  "name": "Limpyo SLSU",
   "short_name": "LIMPYO",
   "description": "LIMPYO campus sustainability and plastic waste tracking for SLSU.",
-  "start_url": "/",
+  "start_url": "/dashboard",
   "scope": "/",
   "display": "standalone",
   "orientation": "any",
   "background_color": "#ffffff",
-  "theme_color": "#15803d",
+  "theme_color": "#0b1f4b",
   "lang": "en",
   "icons": [
     { "src": "/icons/icon-any-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
