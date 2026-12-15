@@ -4,6 +4,11 @@
         <meta charset="utf-8">
         <meta name="viewport" content="width=device-width, initial-scale=1">
 
+        <link rel="manifest" href="/manifest.json">
+        <meta name="theme-color" content="#15803d">
+        <link rel="icon" type="image/svg+xml" href="/icons/icon-any.svg">
+        <link rel="apple-touch-icon" href="/icons/icon-any-192.png">
+
         <title inertia>{{ config('app.name', 'Laravel') }}</title>
 
         <!-- Fonts -->
@@ -18,5 +23,10 @@
     </head>
     <body class="font-sans antialiased">
         @inertia
+        <script>
+            if ('serviceWorker' in navigator) {
+                window.addEventListener('load', () => navigator.serviceWorker.register('/sw.js'));
+            }
+        </script>
     </body>
 </html>
