@@ -1,7 +1,6 @@
 import { ReactNode, useState } from "react";
 import campusImage from "../../assets/slsu-campus.png";
 import { Head, useForm, Link } from "@inertiajs/react";
-import { usePwaInstall } from "../../Hooks/usePwaInstall";
 
 type IconName =
   | "activity" | "bars" | "calendar" | "check" | "chevron" | "download"
@@ -42,7 +41,6 @@ function Logo({ compact = false }: { compact?: boolean }) {
 
 export default function Login({ status, canResetPassword }) {
     const [showPassword, setShowPassword] = useState(false);
-    const { isInstallable, installPwa } = usePwaInstall();
 
     const { data, setData, post, processing, errors, reset } = useForm({
         email: '',
@@ -140,11 +138,6 @@ export default function Login({ status, canResetPassword }) {
                 <p className="access-note"><Icon name="shield" size={15} /> Access is limited to authorized university personnel.</p>
                 <div className="text-center mt-4">
                     <Link href={route('register')} className="demo-link">Create a new account</Link>
-                    {isInstallable && (
-                        <button onClick={installPwa} className="demo-link mt-2 flex items-center justify-center gap-2 w-full">
-                            <Icon name="download" size={15} /> Install App
-                        </button>
-                    )}
                 </div>
             </div>
             <div className="gold-swoosh" />
