@@ -1,6 +1,7 @@
 import { useState, type ReactNode } from "react";
 import campusImage from "../assets/slsu-campus.png";
 import { Link, usePage } from "@inertiajs/react";
+import { usePwaInstall } from "../Hooks/usePwaInstall";
 
 type IconName = "activity" | "building" | "calendar" | "chart" | "chevron" | "download" | "file" | "grid" | "leaf" | "logout" | "menu" | "recycle" | "settings" | "shield";
 
@@ -57,6 +58,7 @@ function initials(name: string) {
 }
 
 function Sidebar({ open, onClose, selected, user }: { open: boolean; onClose: () => void; selected: string; user: any }) {
+  const { isInstallable, installPwa } = usePwaInstall();
   return <>
     {open && <button className="sidebar-scrim" onClick={onClose} aria-label="Close menu" />}
     <aside className={`sidebar ${open ? "sidebar-open" : ""}`}>
@@ -70,6 +72,11 @@ function Sidebar({ open, onClose, selected, user }: { open: boolean; onClose: ()
         </div>)}
       </nav>
       <div className="sidebar-bottom">
+        {isInstallable && (
+            <button onClick={installPwa} className="sidebar-item w-full text-left">
+                <Icon name="download" size={18}/><span>Install App</span>
+            </button>
+        )}
         <div className="eco-art"><Icon name="leaf" size={42}/><Icon name="recycle" size={34}/><span>For a cleaner,<br/>greener SLSU</span></div>
         <div className="user-chip"><div className="avatar">{initials(user.name)}</div><div><b>{user.name}</b><small>{user.email}</small></div></div>
         <Link href={route("logout")} method="post" as="button" className="logout"><Icon name="logout" size={18}/> Log out</Link>
