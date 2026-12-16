@@ -5,7 +5,22 @@ from reportlab.platypus import Paragraph
 from reportlab.lib.styles import ParagraphStyle
 from reportlab.lib.enums import TA_LEFT, TA_CENTER
 from reportlab.pdfbase.pdfmetrics import stringWidth
+from reportlab.pdfbase import pdfmetrics
+from reportlab.pdfbase.ttfonts import TTFont
 from pathlib import Path
+
+FONTS = Path(__file__).parent / 'fonts'
+for name, file in [
+    ('Inter', 'Inter-Regular.ttf'),
+    ('Inter-Bold', 'Inter-Bold.ttf'),
+    ('Inter-Italic', 'Inter-Italic.ttf'),
+    ('Inter-BoldItalic', 'Inter-BoldItalic.ttf'),
+    ('Inter-Medium', 'Inter-Medium.ttf'),
+    ('Inter-SemiBold', 'Inter-SemiBold.ttf'),
+]:
+    pdfmetrics.registerFont(TTFont(name, str(FONTS / file)))
+pdfmetrics.registerFontFamily('Inter', normal='Inter', bold='Inter-Bold',
+                              italic='Inter-Italic', boldItalic='Inter-BoldItalic')
 
 OUT = Path('output/pdf/LIMPYO-SLSU-project-overview-updated.pdf')
 OUT.parent.mkdir(parents=True, exist_ok=True)
@@ -28,11 +43,11 @@ pdf.setAuthor('LIMPYO SLSU Project Team')
 pdf.setSubject('System workflow, sidebar feature guide, and illustrative demo data')
 
 styles = {
-    'body': ParagraphStyle('body', fontName='Helvetica', fontSize=10, leading=14, textColor=INK),
-    'small': ParagraphStyle('small', fontName='Helvetica', fontSize=8.5, leading=11, textColor=MUTED),
-    'white': ParagraphStyle('white', fontName='Helvetica', fontSize=10, leading=14, textColor=WHITE),
-    'tiny': ParagraphStyle('tiny', fontName='Helvetica', fontSize=7.5, leading=9.5, textColor=MUTED),
-    'center': ParagraphStyle('center', fontName='Helvetica', fontSize=9, leading=12, textColor=MUTED, alignment=TA_CENTER),
+    'body': ParagraphStyle('body', fontName='Inter', fontSize=10, leading=14, textColor=INK),
+    'small': ParagraphStyle('small', fontName='Inter', fontSize=8.5, leading=11, textColor=MUTED),
+    'white': ParagraphStyle('white', fontName='Inter', fontSize=10, leading=14, textColor=WHITE),
+    'tiny': ParagraphStyle('tiny', fontName='Inter', fontSize=7.5, leading=9.5, textColor=MUTED),
+    'center': ParagraphStyle('center', fontName='Inter', fontSize=9, leading=12, textColor=MUTED, alignment=TA_CENTER),
 }
 
 def para(text, x, y_top, width, style='body', max_h=300):
@@ -49,27 +64,27 @@ def rounded(x, y, w, h, fill=WHITE, stroke=LINE, r=12, sw=0.8):
 
 def label(text, x, y, color=GREEN, size=8):
     pdf.setFillColor(color)
-    pdf.setFont('Helvetica-Bold', size)
+    pdf.setFont('Inter-Bold', size)
     pdf.drawString(x, y, text.upper())
 
 def title(kicker, heading, sub=None):
     label(kicker, 42, H-48)
     pdf.setFillColor(NAVY)
-    pdf.setFont('Helvetica-Bold', 25)
+    pdf.setFont('Inter-Bold', 25)
     pdf.drawString(42, H-81, heading)
     if sub:
         para(sub, 42, H-94, W-84, 'small')
 
 def footer(n, tag='PROJECT OVERVIEW'):
     pdf.setStrokeColor(LINE); pdf.setLineWidth(.6); pdf.line(42, 29, W-42, 29)
-    pdf.setFont('Helvetica', 7.5); pdf.setFillColor(MUTED)
+    pdf.setFont('Inter', 7.5); pdf.setFillColor(MUTED)
     pdf.drawString(42, 16, 'LIMPYO SLSU  /  DEMONSTRATION GUIDE  /  09 DECEMBER 2026')
     pdf.drawRightString(W-42, 16, f'{tag}   {n:02d}')
 
 def card(x, y, w, h, heading, body, accent=GREEN, fill=WHITE, head_size=12):
     rounded(x, y, w, h, fill=fill)
     pdf.setFillColor(accent); pdf.roundRect(x, y+h-5, w, 5, 2, fill=1, stroke=0)
-    pdf.setFillColor(NAVY); pdf.setFont('Helvetica-Bold', head_size); pdf.drawString(x+15, y+h-27, heading)
+    pdf.setFillColor(NAVY); pdf.setFont('Inter-Bold', head_size); pdf.drawString(x+15, y+h-27, heading)
     para(body, x+15, y+h-38, w-30, 'small')
 
 def arrow(x1, y1, x2, y2, color=GREEN):
@@ -86,9 +101,9 @@ def section_page(kicker, heading, sub=None):
     title(kicker,heading,sub)
 
 def badge(text, x, y, fill=MINT, fg=GREEN):
-    tw=stringWidth(text,'Helvetica-Bold',8)+18
+    tw=stringWidth(text,'Inter-Bold',8)+18
     pdf.setFillColor(fill); pdf.roundRect(x,y,tw,19,9,fill=1,stroke=0)
-    pdf.setFillColor(fg); pdf.setFont('Helvetica-Bold',8); pdf.drawString(x+9,y+6,text)
+    pdf.setFillColor(fg); pdf.setFont('Inter-Bold',8); pdf.drawString(x+9,y+6,text)
     return tw
 
 def table(x, y_top, widths, rows, row_h=27, header=True, font=8):
@@ -102,10 +117,10 @@ def table(x, y_top, widths, rows, row_h=27, header=True, font=8):
             pdf.setStrokeColor(LINE); pdf.line(x,y,x+total,y)
         xx=x
         for ci,val in enumerate(row):
-            pdf.setFont('Helvetica-Bold' if ri==0 and header else 'Helvetica',font)
+            pdf.setFont('Inter-Bold' if ri==0 and header else 'Inter',font)
             pdf.setFillColor(WHITE if ri==0 and header else INK)
             txt=str(val)
-            while stringWidth(txt,'Helvetica-Bold' if ri==0 and header else 'Helvetica',font)>widths[ci]-10 and len(txt)>5:
+            while stringWidth(txt,'Inter-Bold' if ri==0 and header else 'Inter',font)>widths[ci]-10 and len(txt)>5:
                 txt=txt[:-4]+'...'
             pdf.drawString(xx+6,y+row_h/2-3,txt)
             xx+=widths[ci]
@@ -117,8 +132,8 @@ pdf.setFillColor(NAVY2); pdf.circle(W-55,H-25,225,fill=1,stroke=0)
 pdf.setFillColor(colors.HexColor('#1C4B7F')); pdf.circle(W-80,H-15,150,fill=1,stroke=0)
 pdf.setStrokeColor(GOLD); pdf.setLineWidth(3); pdf.arc(W-300,35,W+40,210,8,164)
 label('SOUTHERN LEYTE STATE UNIVERSITY',46,H-58,GOLD,9)
-pdf.setFillColor(WHITE); pdf.setFont('Helvetica-Bold',34); pdf.drawString(46,H-112,'LIMPYO SLSU')
-pdf.setFont('Helvetica-Bold',22); pdf.drawString(46,H-147,'Project overview')
+pdf.setFillColor(WHITE); pdf.setFont('Inter-Bold',34); pdf.drawString(46,H-112,'LIMPYO SLSU')
+pdf.setFont('Inter-Bold',22); pdf.drawString(46,H-147,'Project overview')
 para('A practical guide to monitoring campus activities, estimating single-use plastic, and turning records into useful reports.',46,H-166,390,'white')
 # vector campus building
 bx,by=W-320,95
@@ -133,9 +148,19 @@ for tx,ty in [(bx-36,by+42),(bx+280,by+36),(bx-10,by+162)]:
     pdf.setFillColor(colors.HexColor('#2C9B68'));pdf.ellipse(tx-13,ty+1,tx+1,ty+18,fill=1,stroke=0);pdf.ellipse(tx,ty+8,tx+16,ty+22,fill=1,stroke=0)
 rounded(46,75,292,106,fill=colors.HexColor('#112A55'),stroke=colors.HexColor('#36547D'))
 pdf.setFillColor(GOLD);pdf.roundRect(46,177,292,4,2,fill=1,stroke=0)
-pdf.setFillColor(WHITE);pdf.setFont('Helvetica-Bold',12);pdf.drawString(61,155,'What this guide covers')
+pdf.setFillColor(WHITE);pdf.setFont('Inter-Bold',12);pdf.drawString(61,155,'What this guide covers')
 para('The end-to-end data flow, every sidebar feature, practical staff workflows, and a clearly labeled six-campus demo dataset.',61,145,260,'white')
 label('UPDATED  /  09 DECEMBER 2026',46,42,GOLD,8)
+
+# PWA install badge
+pwa_x = 46
+pwa_y = 25
+pwa_w = 140
+pwa_h = 40
+pdf.setFillColor(WHITE); pdf.roundRect(pwa_x, pwa_y, pwa_w, pwa_h, 6, fill=1, stroke=0)
+pdf.setFillColor(GOLD); pdf.setFont('Inter-Bold', 14); pdf.drawString(pwa_x+15, pwa_y+12, 'Download PWA')
+pdf.setFillColor(NAVY); pdf.setFont('Inter', 9); pdf.drawString(pwa_x+15, pwa_y+25, 'Install as Progressive Web App')
+
 pdf.showPage()
 
 # 2 - flow diagram
@@ -182,8 +207,8 @@ label('WORKING THE ACTIVITY LIST',42,342)
 table(42,328,[135,145,138,150,140], [['LIST CONTROL','WHAT STAFF CAN DO','STATUS','PLASTIC SUMMARY','ROW ACTION'],['Search and filters','Find event or campus','Scheduled / In review / Completed','Items and kg estimate','View / Edit / Delete'],['Status tabs','Narrow the list','Only Completed feeds roll-ups','Per event and item type','Export list']],row_h=32,font=7.5)
 rounded(42,102,708,103,fill=WHITE)
 label('ILLUSTRATIVE EVENT PREVIEW  /  DEMO DATA',58,184,GOLD,8)
-pdf.setFillColor(NAVY);pdf.setFont('Helvetica-Bold',13);pdf.drawString(58,159,'Orientation  /  Main Campus  /  09 Dec 2026')
-pdf.setFillColor(MUTED);pdf.setFont('Helvetica',9);pdf.drawString(58,140,'50 participants  |  30 women  |  20 men  |  Plastic cups: 350 items  |  Estimated weight: 2.87 kg')
+pdf.setFillColor(NAVY);pdf.setFont('Inter-Bold',13);pdf.drawString(58,159,'Orientation  /  Main Campus  /  09 Dec 2026')
+pdf.setFillColor(MUTED);pdf.setFont('Inter',9);pdf.drawString(58,140,'50 participants  |  30 women  |  20 men  |  Plastic cups: 350 items  |  Estimated weight: 2.87 kg')
 para('Demo calculation: 50 participants x 7 cups per participant = 350 cups; 350 x 8.2 g per cup = 2,870 g (2.87 kg). All rates and activity rows in this walkthrough are illustrative.',58,126,670,'small')
 footer(4);pdf.showPage()
 
@@ -194,8 +219,8 @@ card(268,388,214,100,'Activity trace','Each estimate is tied to an activity, cam
 card(494,388,256,100,'Plastic Weight Setting','Each item has a grams-per-item rate and items-per-participant rate used for the suggested estimate.',accent=GOLD)
 label('ESTIMATE FORMULA',42,354)
 rounded(42,270,708,66,fill=NAVY,stroke=NAVY)
-pdf.setFillColor(WHITE);pdf.setFont('Helvetica-Bold',16);pdf.drawCentredString(W/2,311,'Participant count  x  item rate  =  estimated items')
-pdf.setFillColor(GOLD);pdf.setFont('Helvetica-Bold',13);pdf.drawCentredString(W/2,287,'Estimated items  x  grams per item  =  estimated plastic weight')
+pdf.setFillColor(WHITE);pdf.setFont('Inter-Bold',16);pdf.drawCentredString(W/2,311,'Participant count  x  item rate  =  estimated items')
+pdf.setFillColor(GOLD);pdf.setFont('Inter-Bold',13);pdf.drawCentredString(W/2,287,'Estimated items  x  grams per item  =  estimated plastic weight')
 label('SAMPLE RATE  /  DEMO ONLY',42,237,GREEN)
 table(42,222,[198,180,150,180], [['PLASTIC TYPE','ITEMS / PARTICIPANT','GRAMS / ITEM','50-PERSON EVENT'],['Plastic cups','7','8.2 g','350 items / 2.87 kg'],['Water bottles','1','12.0 g','50 items / 0.60 kg'],['Plastic straws','2','0.5 g','100 items / 0.05 kg']],row_h=30,font=8)
 para('The numbers above are sample assumptions for this overview, not measured material weights. Actual estimates depend on the settings and item choices saved in the application.',42,78,700,'tiny')
@@ -208,8 +233,8 @@ metrics=[('150','activities'),('12,500','participants'),('7,500 / 5,000','women 
 for i,(val,cap) in enumerate(metrics):
     x=42+(i%3)*237; y=425-(i//3)*86
     rounded(x,y,218,68,fill=NAVY if i==0 else WHITE,stroke=NAVY if i==0 else LINE)
-    pdf.setFillColor(WHITE if i==0 else NAVY);pdf.setFont('Helvetica-Bold',17);pdf.drawString(x+14,y+39,val)
-    pdf.setFillColor(colors.HexColor('#C7D4E9') if i==0 else MUTED);pdf.setFont('Helvetica',8.5);pdf.drawString(x+14,y+18,cap.upper())
+    pdf.setFillColor(WHITE if i==0 else NAVY);pdf.setFont('Inter-Bold',17);pdf.drawString(x+14,y+39,val)
+    pdf.setFillColor(colors.HexColor('#C7D4E9') if i==0 else MUTED);pdf.setFont('Inter',8.5);pdf.drawString(x+14,y+18,cap.upper())
 card(42,125,336,115,'Dashboard panels','Headline cards, Participation by sex, item totals by category, compliance by campus, and shortcuts to view/add activities.',accent=GREEN)
 card(396,125,354,115,'Environmental Impact','Completed activity estimates feed weight and item totals; review trends by month and compare against a baseline.',accent=BLUE)
 # mini bar chart
@@ -217,7 +242,7 @@ vals=[34,42,48,57,54,62,69,74]
 for i,v in enumerate(vals):
     x=436+i*34; h=v*.65
     pdf.setFillColor([GREEN,BLUE][i%2]);pdf.roundRect(x,140,18,h,4,fill=1,stroke=0)
-    pdf.setFillColor(MUTED);pdf.setFont('Helvetica',6.5);pdf.drawCentredString(x+9,130,['J','F','M','A','M','J','J','A'][i],)
+    pdf.setFillColor(MUTED);pdf.setFont('Inter',6.5);pdf.drawCentredString(x+9,130,['J','F','M','A','M','J','J','A'][i],)
 para('Illustrative dashboard values and trend; use the application for current figures.',42,108,708,'tiny')
 footer(6);pdf.showPage()
 
@@ -230,18 +255,18 @@ label('DEMO  /  COMPLIANCE',58,310,GREEN)
 camp_rates=[('Main Campus',98),('Tomas Oppus',96),('Bontoc',95),('San Juan',94),('Hinunangan',97),('Maasin City',96)]
 for i,(n,v) in enumerate(camp_rates):
     y=284-i*22
-    pdf.setFillColor(INK);pdf.setFont('Helvetica',8);pdf.drawString(58,y,n)
+    pdf.setFillColor(INK);pdf.setFont('Inter',8);pdf.drawString(58,y,n)
     pdf.setFillColor(colors.HexColor('#E7EDF4'));pdf.roundRect(165,y-2,150,8,4,fill=1,stroke=0)
     pdf.setFillColor(GREEN);pdf.roundRect(165,y-2,150*v/100,8,4,fill=1,stroke=0)
-    pdf.setFillColor(NAVY);pdf.setFont('Helvetica-Bold',8);pdf.drawRightString(358,y,f'{v}%')
+    pdf.setFillColor(NAVY);pdf.setFont('Inter-Bold',8);pdf.drawRightString(358,y,f'{v}%')
 rounded(412,161,338,172,fill=WHITE)
 label('DEMO  /  PARTICIPATION SPLIT',428,310,BLUE)
 pdf.setFillColor(colors.HexColor('#7046AD'));pdf.setFillColor(colors.HexColor('#7046AD'));pdf.wedge(448,194,548,294,90,216,fill=1,stroke=0)
 pdf.setFillColor(BLUE);pdf.wedge(448,194,548,294,306,144,fill=1,stroke=0)
 pdf.setFillColor(WHITE);pdf.circle(498,244,29,fill=1,stroke=0)
-pdf.setFillColor(NAVY);pdf.setFont('Helvetica-Bold',10);pdf.drawCentredString(498,247,'12,500')
-pdf.setFillColor(MUTED);pdf.setFont('Helvetica',6.5);pdf.drawCentredString(498,236,'participants')
-pdf.setFillColor(INK);pdf.setFont('Helvetica-Bold',9);pdf.drawString(565,265,'Women  7,500  (60%)')
+pdf.setFillColor(NAVY);pdf.setFont('Inter-Bold',10);pdf.drawCentredString(498,247,'12,500')
+pdf.setFillColor(MUTED);pdf.setFont('Inter',6.5);pdf.drawCentredString(498,236,'participants')
+pdf.setFillColor(INK);pdf.setFont('Inter-Bold',9);pdf.drawString(565,265,'Women  7,500  (60%)')
 pdf.drawString(565,242,'Men     5,000  (40%)')
 para('For estimated plastic weight shares, completed activities are allocated by recorded women/men participant counts; records without a sex split are skipped.',565,224,168,'tiny')
 footer(7);pdf.showPage()
@@ -273,7 +298,7 @@ for i,(num,head,body) in enumerate(steps):
     x=42+i*177
     rounded(x,211,161,91,fill=WHITE)
     badge(num,x+12,274,fill=MINT)
-    pdf.setFillColor(NAVY);pdf.setFont('Helvetica-Bold',10);pdf.drawString(x+12,254,head)
+    pdf.setFillColor(NAVY);pdf.setFont('Inter-Bold',10);pdf.drawString(x+12,254,head)
     para(body,x+12,244,135,'tiny')
     if i<3: arrow(x+164,254,x+175,254)
 rounded(42,105,708,68,fill=colors.HexColor('#FFF7DD'),stroke=colors.HexColor('#F2D98A'))
