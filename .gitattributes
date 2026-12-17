@@ -158,3 +158,6 @@ CHANGELOG.md export-ignore
 
 # Public manifest icons must be stored as image bytes for deploy hosts.
 public/icons/*.png -filter -diff -merge -text
+
+# Logo must be real image bytes; Railway builds do not fetch LFS objects.
+public/images/*.png -filter -diff -merge -text
