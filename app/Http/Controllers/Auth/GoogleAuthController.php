@@ -35,8 +35,9 @@ class GoogleAuthController extends Controller
                     'name' => $googleUser->getName(),
                     'email' => $googleUser->getEmail(),
                     'password' => Hash::make(Str::random(24)),
-                    'email_verified_at' => now(),
                 ]);
+
+                $user->forceFill(['email_verified_at' => now()])->save();
             }
 
             Auth::login($user, true);
