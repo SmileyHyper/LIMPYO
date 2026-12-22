@@ -44,6 +44,8 @@ class GoogleAuthController extends Controller
 
             return redirect()->intended(route('dashboard', absolute: false));
         } catch (\Exception $e) {
+            report($e);
+
             return redirect()->route('login')->with('status', 'Failed to authenticate with Google. Please try again.');
         }
     }
